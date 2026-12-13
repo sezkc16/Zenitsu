@@ -1,0 +1,33 @@
+name: Build Zenitsu dylib
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout (with ImGui + Dobby submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Fetch ImGui + Dobby if missing
+        run: |
+          if [ ! -f imgui/imgui.cpp ]; then git clone --depth 1 https://github.com/ocornut/imgui.git imgui; fi
+          if [ ! -f dobby/include/dobby.h ]; then git clone --depth 1 https://github.com/jmpews/Dobby.git dobby; fi
+
+      - name: Select Xcode
+        run: sudo xcode-select -switch /Applications/Xcode.app
+
+      - name: Build dylib
+        run: bash scripts/build.sh
+
+      - name: Upload dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zenitsu-dylib
+          path: build/Zenitsu.dylib
+          if-no-files-found: error
